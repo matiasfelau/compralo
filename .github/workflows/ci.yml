@@ -27,14 +27,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker compose up --build --detach
-      - name: Esperar el catálogo de ejemplo
-        run: curl --fail --silent --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:8080/api/productos | grep Parlantes
+      # La tienda empieza a responder antes de terminar de cargar el catálogo de ejemplo.
       - name: Pedir recomendaciones para el mouse
         run: |
-          id=$(curl --fail --silent http://127.0.0.1:8080/api/productos | jq '.[] | select(.nombre == "Mouse") | .id')
-          curl --fail --silent --header 'Content-Type: application/json' --data "[{\"id\": $id, \"cantidad\": 1}]" \
-            http://127.0.0.1:8080/api/carrito/recomendaciones |
-            jq --exit-status 'length == 2 and any(.nombre == "Monitor") and all(.nombre != "Mouse")'
+          for intento in {1..30}; do
+            id=$(curl --fail --silent http://127.0.0.1:8080/api/productos | jq '.[] | select(.nombre == "Mouse") | .id') || true
+            respuesta=$(curl --fail --silent --header 'Content-Type: application/json' --data "[{\"id\": $id, \"cantidad\": 1}]" \
+              http://127.0.0.1:8080/api/carrito/recomendaciones) || true
+            if jq --exit-status 'length == 2 and any(.nombre == "Monitor") and all(.nombre != "Mouse")' <<< "$respuesta"; then exit 0; fi
+            sleep 2
+          done
+          echo "Última respuesta: $respuesta"
+          exit 1
       - run: curl --fail --silent http://127.0.0.1:8080/ | grep '/js/catalogo.js'
       - if: failure()
         run: docker compose logs
