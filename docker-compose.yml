@@ -1,0 +1,31 @@
+# Los puertos se publican solo en esta máquina. La clave por defecto es para uso local;
+# se cambia con la variable NEO4J_PASSWORD (mínimo ocho caracteres).
+services:
+  neo4j:
+    image: neo4j:5-community
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-compralo-local}
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - neo4j_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p \"$${NEO4J_AUTH#neo4j/}\" 'RETURN 1'"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  tienda:
+    build: .
+    environment:
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-compralo-local}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      neo4j:
+        condition: service_healthy
+
+volumes:
+  neo4j_data:
