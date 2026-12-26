@@ -1,103 +1,55 @@
-let carrito = [];
-const STORAGE_KEY = 'compraloCarrito';
-
-document.addEventListener("DOMContentLoaded", async () => {
+document.addEventListener("DOMContentLoaded", () => {
     const contenedorProductos = document.getElementById("productos");
-
-    const carritoGuardado = localStorage.getItem(STORAGE_KEY);
-    if (carritoGuardado) {
-        carrito = JSON.parse(carritoGuardado);
-        console.log("Carrito cargado desde localStorage:", carrito);
-    }
 
     const cargarProductos = async () => {
         try {
             const respuesta = await fetch("/api/productos");
             if (!respuesta.ok) throw new Error("Error al obtener los productos");
 
-            const productos = await respuesta.json();
             contenedorProductos.innerHTML = "";
-
-            productos.forEach(p => {
-                const card = document.createElement("div");
-                card.classList.add("producto-card");
-
-                // IMPORTANTE: Se añade data-id para poder identificar el producto al agregarlo
-                card.setAttribute('data-product-id', p.id);
-                card.setAttribute('data-product-nombre', p.nombre);
-                card.setAttribute('data-product-precio', p.precio.toFixed(2));
-
-
-                card.innerHTML = `
-                    <img class="producto-img" src="/images/default-product.png" alt="${p.nombre}">
-                    <h3 class="producto-nombre">${p.nombre}</h3>
-                    <p class="producto-precio">$${p.precio.toFixed(2)}</p>
-                    <button class="btn-agregar" data-id="${p.id}">Agregar al carrito</button>
-                `;
-
-                contenedorProductos.appendChild(card);
-            });
+            (await respuesta.json()).forEach(p => contenedorProductos.appendChild(crearCard(p)));
         } catch (error) {
             console.error(error);
             contenedorProductos.innerHTML = "<p>Error al cargar los productos 😢</p>";
         }
     };
 
-    const agregarAlCarrito = (productoId, nombre, precio) => {
-        const productoExistente = carrito.find(item => item.id === productoId);
+    const crearCard = (producto) => {
+        const card = document.createElement("div");
+        card.classList.add("producto-card");
+        card.innerHTML = `
+            <img class="producto-img" src="/images/producto.svg" alt="">
+            <h3 class="producto-nombre">${producto.nombre}</h3>
+            <p class="producto-precio">${formatearPrecio(producto.precio)}</p>
+            <button class="btn-agregar">Agregar al carrito</button>
+        `;
+        card.querySelector(".btn-agregar").addEventListener("click", () => agregarAlCarrito(producto));
+        return card;
+    };
+
+    const agregarAlCarrito = ({ id, nombre, precio }) => {
+        const carrito = leerCarrito();
+        const productoExistente = carrito.find(item => item.id === id);
 
         if (productoExistente) {
             productoExistente.cantidad += 1;
         } else {
-            carrito.push({
-                id: productoId,
-                nombre: nombre,
-                precio: parseFloat(precio),
-                cantidad: 1
-            });
+            carrito.push({ id, nombre, precio, cantidad: 1 });
         }
 
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(carrito));
-
-        console.log("Carrito guardado en localStorage:", carrito);
-
+        guardarCarrito(carrito);
         mostrarPopupConfirmacion(nombre);
     };
 
-
-    contenedorProductos.addEventListener('click', (e) => {
-        const target = e.target;
-
-        if (target && target.classList.contains('btn-agregar')) {
-            const card = target.closest('.producto-card');
-
-            const id = card.getAttribute('data-product-id');
-            const nombre = card.getAttribute('data-product-nombre');
-            const precio = card.getAttribute('data-product-precio');
-
-            if (id && nombre && precio) {
-                agregarAlCarrito(id, nombre, precio);
-            }
-        }
-    });
-
-
     const mostrarPopupConfirmacion = (nombreProducto) => {
+        document.getElementById('popup-confirmacion')?.remove();
+
         const popup = document.createElement('div');
         popup.id = 'popup-confirmacion';
-        popup.innerHTML = `
-            <div class="popup-content">
-                <p>✅ <strong>${nombreProducto}</strong> agregado al carrito.</p>
-            </div>
-        `;
-
+        popup.innerHTML = `<p>✅ <strong>${nombreProducto}</strong> agregado al carrito.</p>`;
         document.body.appendChild(popup);
 
-        setTimeout(() => {
-            if (document.getElementById('popup-confirmacion')) {
-                document.body.removeChild(popup);
-            }
-        }, 2000);
+        setTimeout(() => popup.remove(), 2000);
     };
 
     cargarProductos();

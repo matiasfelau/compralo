@@ -7,9 +7,10 @@ import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Queue;
 import java.util.Set;
 
 @Service
@@ -71,35 +72,28 @@ public class ProductoService {
      * BFS
      * @param raiz el nodo desde el cual se buscarán productos relacionados.
      * @param profundidad la distancia máxima respecto al nodo ingresado como raiz.
-     * @return el conjunto de productos relacionados.
+     * @return el conjunto de productos relacionados, incluida la raiz.
      */
     public Set<Producto> encontrarProductosRelacionados(Producto raiz, int profundidad) {
         Queue<Producto> pendiente = new ArrayDeque<>();
         Set<Producto> visitados = new HashSet<>();
-        int nivel = 0;
-
         pendiente.add(raiz);
 
-        while (!pendiente.isEmpty() && nivel <= profundidad) {
-            int n = pendiente.size();
-            for (int i=0; i < n; i++) {
+        for (int nivel = 0; nivel <= profundidad && !pendiente.isEmpty(); nivel++) {
+            for (int n = pendiente.size(); n > 0; n--) {
                 Producto producto = pendiente.poll();
-                if (producto != null) {
-                    if (!visitados.contains(producto)) {
-                        visitados.add(producto);
-                        
-                        for (Relacion relacion : producto.getRelacionados()) {
-                            productoRepository.findById(relacion.getProducto().getId()).ifPresent(pendiente::add);
-                        }
-                    }
+                if (!visitados.add(producto)) continue;
+
+                for (Relacion relacion : producto.getRelacionados()) {
+                    productoRepository.findById(relacion.getProducto().getId()).ifPresent(pendiente::add);
                 }
             }
-            nivel++;
         }
 
         return visitados;
     }
 
+    /** Cada compra conjunta acorta la distancia entre dos productos: 1, 1/2, 1/3... */
     private Double calcularPeso(Double peso) {
         return 1 / (1 / peso + 1);
     }

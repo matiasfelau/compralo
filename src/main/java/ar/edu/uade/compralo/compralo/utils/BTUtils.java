@@ -3,78 +3,61 @@ package ar.edu.uade.compralo.compralo.utils;
 import ar.edu.uade.compralo.compralo.model.entity.Producto;
 import ar.edu.uade.compralo.compralo.model.entity.Recomendacion;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
+/** BACKTRACKING con poda: combinación de recomendaciones con la menor suma de distancias. */
 public class BTUtils {
-    private static Double menor;
-    private static List<Recomendacion> mejor;
+    private final List<Recomendacion> recomendaciones;
+    private final int maximo;
+
+    private double menor = Double.POSITIVE_INFINITY;
+    private List<Recomendacion> mejor = new ArrayList<>();
+
+    private BTUtils(List<Recomendacion> recomendaciones, int maximo) {
+        this.recomendaciones = recomendaciones;
+        this.maximo = maximo;
+    }
 
     public static Set<Producto> facade(List<Recomendacion> recomendaciones, int maximo) {
-        init();
+        if (recomendaciones.size() <= maximo) return transform(recomendaciones);
 
-        if (recomendaciones.size() <= maximo) mejor = recomendaciones;
-        else backtrack(recomendaciones, 0, 0.0, new ArrayList<>(), maximo);
-
-        return transform(mejor);
+        BTUtils busqueda = new BTUtils(recomendaciones, maximo);
+        busqueda.backtrack(0, 0.0, new ArrayList<>());
+        return transform(busqueda.mejor);
     }
 
-    private static void init() {
-        menor = Double.POSITIVE_INFINITY;
-        mejor = new ArrayList<>();
-    }
-
-    private static void backtrack(
-            List<Recomendacion> recomendaciones,
-            int posicion,
-            Double suma,
-            List<Recomendacion> actual,
-            int maximo
-    ) {
-        if (posicion == recomendaciones.size()) {
-            if (suma < menor && actual.size() == maximo) {
+    private void backtrack(int posicion, double suma, List<Recomendacion> actual) {
+        if (actual.size() == maximo) {
+            if (suma < menor) {
                 menor = suma;
                 mejor = new ArrayList<>(actual);
             }
             return;
         }
 
-        int longitud = actual.size();
+        int faltan = maximo - actual.size();
+        if (recomendaciones.size() - posicion < faltan) return;
 
-        //PODA: La suma de intereses restantes no satisface al problema.
-        if (suma + sumarRestantes(recomendaciones, posicion, maximo - longitud) >= menor) return;
+        // PODA: ni con las más cercanas de las que quedan se mejora lo ya encontrado.
+        if (suma + sumarMenores(posicion, faltan) >= menor) return;
 
-        Recomendacion recomendacion = recomendaciones.get(posicion++);
-        Double interes = recomendacion.getInteres();
+        Recomendacion recomendacion = recomendaciones.get(posicion);
 
-        boolean agregar = false;
-        if (longitud < maximo) {
-            agregar = true;
-        } else {
-            Recomendacion mayor = Collections.max(actual, Comparator.comparing(Recomendacion::getInteres));
-            if (mayor.getInteres() > interes) {
-                actual.remove(mayor);
-                agregar = true;
-            }
-        }
+        actual.add(recomendacion);
+        backtrack(posicion + 1, suma + recomendacion.getInteres(), actual);
+        actual.remove(actual.size() - 1);
 
-        if (agregar) {
-            suma += interes;
-            actual.add(recomendacion);
-            backtrack(recomendaciones, posicion, suma, actual, maximo);
-
-            suma -= interes;
-            actual.remove(recomendacion);
-            backtrack(recomendaciones, posicion, suma, actual, maximo);
-        } else backtrack(recomendaciones, posicion, suma, actual, maximo);
+        backtrack(posicion + 1, suma, actual);
     }
 
-    private static Double sumarRestantes(List<Recomendacion> recomendaciones, int inicio, int faltan) {
+    private double sumarMenores(int inicio, int cantidad) {
         return recomendaciones.subList(inicio, recomendaciones.size()).stream()
-                .map(Recomendacion::getInteres)
+                .mapToDouble(Recomendacion::getInteres)
                 .sorted()
-                .limit(faltan)
-                .mapToDouble(Double::doubleValue)
+                .limit(cantidad)
                 .sum();
     }
 

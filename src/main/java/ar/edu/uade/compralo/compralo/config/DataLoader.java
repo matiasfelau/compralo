@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BiConsumer;
 
+/** Carga un catálogo de ejemplo si la base está vacía. */
 @Component
 @Profile({"dev", "test", "preprod"})
 @AllArgsConstructor
@@ -21,7 +21,7 @@ public class DataLoader implements ApplicationRunner {
     private final ProductoService productoService;
 
     @Override
-    public void run(ApplicationArguments args) throws Exception {
+    public void run(ApplicationArguments args) {
         if (!productoService.encontrarTodosProductos().isEmpty()) {
             return;
         }

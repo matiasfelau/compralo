@@ -12,6 +12,7 @@ header {
     text-align: center;
     padding: 1.5rem 0;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    position: relative;
 }
 
 main {
@@ -123,15 +124,6 @@ footer {
     transform: scale(1.05);
 }
 
-header {
-    background-color: #0069d9;
-    color: white;
-    text-align: center;
-    padding: 1.5rem 0;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-    position: relative;
-}
-
 #carrito-container {
     max-width: 800px;
     margin: 2rem auto;
@@ -176,6 +168,10 @@ header {
     padding-top: 1rem;
     margin-top: 1rem;
     border-top: 2px solid #f1f1f1;
+}
+
+[hidden] {
+    display: none !important;
 }
 
 #btn-comprar {
@@ -266,4 +262,11 @@ header {
     padding: 5px 0;
     font-weight: 400;
     border-bottom: 1px dashed #eee;
+}
+
+@media (max-width: 600px) {
+    .btn-carrito {
+        display: inline-block;
+        position: static;
+    }
 }
